@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment files — .env holds live credentials and tunnel tokens.
+# Copy .env.example -> .env and fill in your own.
+.env
+.env.local
+.env.*.local
+.env*.bak
+
+# Personal MCP client config (copy .mcp.json.example -> .mcp.json, set your own URL)
+.mcp.json
+
+# Maintainer-local working notes. context.md is where proprietary domain
+# knowledge about your QuestDB instance goes — never committed.
+# Copy context.md.example -> context.md.
+context.md
+
+# SDD/agent workspaces and local agent config — never committed (parity with SQLLens)
+.claude/
+.superpowers/
+
+# Maintainer-local records — never part of the published repo (same policy as
+# SQLLens). The shipped record is README.md.
+CLAUDE.md
+PLAN.md
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Test coverage
+coverage

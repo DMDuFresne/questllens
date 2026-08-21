@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "questllens": {
+      "type": "http",
+      "url": "https://questdb-mcp.example.com/mcp"
+    }
+  }
+}

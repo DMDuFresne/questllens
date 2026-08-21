@@ -1,0 +1,46 @@
+services:
+  questllens:
+    build: .
+    image: ghcr.io/dmdufresne/questllens:latest
+    container_name: questllens
+    ports:
+      - "${MCP_PORT:-3000}:3000"
+    command: ["node", "dist/index.js", "--oauth"]
+    environment:
+      QUESTDB_URL: ${QUESTDB_URL}
+      MCP_PORT: "3000"
+      QUERY_TIMEOUT_MS: ${QUERY_TIMEOUT_MS:-30000}
+      MAX_ROWS: ${MAX_ROWS:-1000}
+      SCHEMA_REFRESH_INTERVAL_MS: ${SCHEMA_REFRESH_INTERVAL_MS:-300000}
+      DOMAIN_CONTEXT_FILE: ${DOMAIN_CONTEXT_FILE:-}
+      DOMAIN_CONTEXT: ${DOMAIN_CONTEXT:-}
+      MCP_AUTH_PASSWORD: ${MCP_AUTH_PASSWORD:-change-me}
+      EXTERNAL_BASE_URL: ${EXTERNAL_BASE_URL:-}
+      MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
+      MCP_OAUTH_TOKEN_EXPIRES_IN: ${MCP_OAUTH_TOKEN_EXPIRES_IN:-604800}
+      MCP_RATE_LIMIT_ATTEMPTS: ${MCP_RATE_LIMIT_ATTEMPTS:-5}
+      MCP_RATE_LIMIT_WINDOW_MS: ${MCP_RATE_LIMIT_WINDOW_MS:-900000}
+      # cloudflared below is a reverse proxy, so without this every request
+      # looks like it came from one IP and the login rate limiter goes global.
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-true}
+    volumes:
+      # cp context.md.example context.md, then edit it for your instance
+      - ./context.md:/app/context.md:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: questllens-cloudflared
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      questllens:
+        condition: service_healthy
+    restart: unless-stopped

@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20 is the floor declared in package.json engines; 22 is what most
+        # contributors actually run. Break on either and it's a real break.
+        node: ['20', '22']
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Build only -- no registry credentials here, so a fork's PR can still
+      # prove the image builds. Publishing is a manual step on a release.
+      - name: Build image
+        run: docker build -t questllens:ci .
+
+      - name: Smoke test the read-only boundary against a live QuestDB
+        run: |
+          docker network create ci-net
+          docker run -d --name qdb --network ci-net questdb/questdb:latest
+          # QuestDB logs this line once the PG wire listener is accepting.
+          for i in $(seq 1 60); do
+            docker logs qdb 2>&1 | grep -q "server-main enjoy" && break
+            sleep 2
+          done
+          docker run -d --name ql --network ci-net -p 3000:3000 \
+            -e QUESTDB_URL="postgresql://admin:quest@qdb:8812/qdb" questllens:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/health && break
+            sleep 2
+          done
+          echo
+          docker logs ql
+
+          MCP=http://localhost:3000/mcp
+          ACC='Accept: application/json, text/event-stream'
+          curl -fsS -D headers.txt -o /dev/null -H "Content-Type: application/json" -H "$ACC" \
+            -X POST $MCP -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+          SID=$(tr -d '\r' < headers.txt | sed -n 's/^[Mm]cp-[Ss]ession-[Ii]d: //p')
+          test -n "$SID" || { echo "no session id"; exit 1; }
+
+          # A write must be refused by the safety layer, not by the database.
+          OUT=$(curl -fsS -H "Content-Type: application/json" -H "$ACC" -H "Mcp-Session-Id: $SID" \
+            -X POST $MCP -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"query","arguments":{"sql":"CREATE TABLE pwned (x INT)"}}}')
+          echo "$OUT"
+          echo "$OUT" | grep -q "Only read-only statements are allowed" \
+            || { echo "FAIL: write was not refused"; exit 1; }
+
+          # ...and so must a second statement smuggled after a semicolon.
+          OUT=$(curl -fsS -H "Content-Type: application/json" -H "$ACC" -H "Mcp-Session-Id: $SID" \
+            -X POST $MCP -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"query","arguments":{"sql":"SELECT 1; CREATE TABLE pwned2 (x INT)"}}}')
+          echo "$OUT"
+          echo "$OUT" | grep -q "Multi-statement input is not allowed" \
+            || { echo "FAIL: multi-statement was not refused"; exit 1; }
+
+          # A legitimate read must still work, or the checks above prove nothing.
+          OUT=$(curl -fsS -H "Content-Type: application/json" -H "$ACC" -H "Mcp-Session-Id: $SID" \
+            -X POST $MCP -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"query","arguments":{"sql":"SELECT 1 AS ok"}}}')
+          echo "$OUT"
+          echo "$OUT" | grep -q '| 1 |' || { echo "FAIL: read did not succeed"; exit 1; }
+
+          echo "read-only boundary holds"

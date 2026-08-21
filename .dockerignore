@@ -1,0 +1,38 @@
+# Exclude dependencies (rebuilt in container)
+node_modules/
+
+# Exclude build output (rebuilt in container)
+dist/
+
+# Exclude environment files (passed at runtime)
+.env
+.env.local
+.env.*.local
+
+# Exclude IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Exclude logs and test artifacts
+*.log
+npm-debug.log*
+coverage/
+
+# Exclude git
+.git/
+.gitignore
+
+# Exclude tests (not needed in the runtime image)
+tests/
+
+# Exclude maintainer-local domain context (context.md.example is copied instead)
+context.md
+
+# Exclude repo metadata not needed in the image
+skills/
+.github/
+SECURITY.md
+NOTICE
+README.md

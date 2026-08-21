@@ -1,0 +1,52 @@
+questllens — Copyright 2026 Abelara — licensed under Apache-2.0 (see LICENSE).
+
+================================================================================
+Third-party runtime dependencies
+================================================================================
+
+The following packages are included as runtime dependencies. Licenses were
+verified from installed package metadata (node_modules/*/package.json).
+
+  @modelcontextprotocol/sdk — MIT
+  cors — MIT
+  dotenv — BSD-2-Clause
+  express — MIT
+  pg — MIT
+  zod — MIT
+
+Build- and test-time only (not shipped in the runtime image): typescript,
+tsx, vitest, and the @types/* declaration packages — all MIT except
+typescript (Apache-2.0).
+
+================================================================================
+Trademarks
+================================================================================
+
+This project is an independent work. It is not affiliated with, endorsed,
+sponsored, or supported by QuestDB Limited. QuestDB is a trademark of QuestDB
+Limited. It is used in this repository nominatively, solely to identify the
+product questllens interoperates with. No trademark license is granted or
+implied. Model Context Protocol and Claude are trademarks of Anthropic, PBC,
+used nominatively for the same reason.
+
+================================================================================
+Abelara brand assets
+================================================================================
+
+The Abelara name, the Abelara logo and logo mark, and all other Abelara brand artwork
+(including the icon-illustration set in the Abelara brand book) are trademarks and
+copyright of Abelara. All rights reserved. The Abelara brand artwork in this repository
+(images/abelara-logo.svg, images/Abelara_Icons_RGB-06.png, and the brand colors and
+wordmark rendered by the OAuth consent pages in src/server.ts) is included for product
+identification only and is expressly NOT licensed under the Apache-2.0 license that
+covers this repository's code and documentation. Distribution of this software grants
+no license to use Abelara trade names, trademarks, or brand artwork (see also
+Apache-2.0, Section 6).
+
+================================================================================
+Disclaimer
+================================================================================
+
+questllens is provided "AS IS", without warranty of any kind, and the authors
+and contributors accept no responsibility or liability for any use of it (see
+LICENSE, Apache-2.0 Sections 7 and 8).
