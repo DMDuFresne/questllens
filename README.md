@@ -88,7 +88,7 @@ QuestLLens is now running at `http://localhost:3000` with the MCP endpoint at `/
 ```bash
 docker run -p 3000:3000 \
   -e QUESTDB_URL="postgresql://admin:quest@host:8812/qdb" \
-  ghcr.io/dmdufresne/questllens:1.0.0
+  ghcr.io/dmdufresne/questllens:1.1.0
 ```
 
 ### Connect to Claude Desktop
@@ -259,7 +259,7 @@ QuestLLens is configured via environment variables. Create a `.env` file or pass
 ### Pull
 
 ```bash
-docker pull ghcr.io/dmdufresne/questllens:1.0.0
+docker pull ghcr.io/dmdufresne/questllens:1.1.0
 ```
 
 ### Build
@@ -304,7 +304,7 @@ docker run -p 3000:3000 \
 ```yaml
 services:
   questllens:
-    image: ghcr.io/dmdufresne/questllens:1.0.0
+    image: ghcr.io/dmdufresne/questllens:1.1.0
     ports:
       - "3000:3000"
     environment:
@@ -474,7 +474,7 @@ Returns server status and version:
 {
   "status": "healthy",
   "server": "questllens",
-  "version": "1.0.0"
+  "version": "1.1.0"
 }
 ```
 

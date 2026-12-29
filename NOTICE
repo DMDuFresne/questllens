@@ -11,6 +11,7 @@ verified from installed package metadata (node_modules/*/package.json).
   cors — MIT
   dotenv — BSD-2-Clause
   express — MIT
+  jose — MIT
   pg — MIT
   zod — MIT
 
