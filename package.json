@@ -1,6 +1,6 @@
 {
   "name": "questllens",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Give AI eyes on your time-series. Self-documenting QuestDB MCP server with partition, symbol, dedup, and WAL awareness.",
   "type": "module",
   "main": "dist/index.js",
@@ -42,6 +42,7 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^4.21.0",
+    "jose": "^6.3.1",
     "pg": "^8.13.0",
     "zod": "^3.23.0"
   },

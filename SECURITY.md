@@ -31,6 +31,8 @@ The security boundary this project claims:
 - **The OAuth flow**, when `--oauth` is enabled: authorization-code or token issuance to
   a party that shouldn't get one, PKCE bypass, redirect-URI validation bypass, rate-limit
   evasion, or timing leaks in password comparison.
+- **Okta mode**, `MCP_AUTH_MODE=okta`: accepting a token that is forged, expired, minted for
+  another audience or issuer, or without the `questllens.read` scope.
 - **Unauthenticated access** to `/mcp` or any tool while OAuth is enabled.
 - **Secret disclosure** — the connection string, tokens, or the auth password appearing
   in a response, a log line, or an error message.
@@ -40,7 +42,7 @@ The security boundary this project claims:
 - **Anything reachable with legitimately granted read access.** This is a lens onto a
   database. If the configured role can read a table, so can the agent, by design. Restrict
   it with a read-only least-privilege database role — see the README's Security section.
-- **Running without `--oauth` on an exposed network.** Without OAuth there is no
+- **Running without `--oauth` or Okta mode on an exposed network.** Without either there is no
   authentication; that is documented, not a defect. Don't expose it publicly that way.
 - **Resource exhaustion via expensive-but-valid queries.** `QUERY_TIMEOUT_MS` and
   `MAX_ROWS` are guardrails, not a scheduler. A read-only role plus QuestDB-side limits is
@@ -57,7 +59,8 @@ The security boundary this project claims:
 
 1. Give the server a **read-only database role**. The application-layer read-only path is
    defense-in-depth, not a substitute for database permissions.
-2. Enable `--oauth` and set `MCP_AUTH_PASSWORD` for anything not on localhost.
+2. Use `MCP_AUTH_MODE=okta` for anything on the internet. On a private network, at least
+   enable `--oauth` and set `MCP_AUTH_PASSWORD`.
 3. Set `MCP_ALLOWED_ORIGINS` explicitly rather than relying on the localhost default.
 4. Set `TRUST_PROXY_HEADERS=true` **only** behind a proxy you control — otherwise the
    login rate limiter counts the proxy as the sole client and one attacker can lock

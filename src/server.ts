@@ -7,6 +7,7 @@
  * Run modes:
  *   npm start          - No auth (local development)
  *   npm run start:oauth - With OAuth (Claude Desktop compatible)
+ *   MCP_AUTH_MODE=okta  - Accept access tokens from an Okta tenant
  */
 
 import { randomUUID, timingSafeEqual, createHash } from 'node:crypto';
@@ -22,6 +23,12 @@ import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { testConnection, closePool } from './database/client.js';
 import { getSchemaMetadata, forceRefreshSchema } from './database/schema-loader.js';
 import { getConfig } from './config.js';
+import {
+  createOktaMiddleware,
+  loadOktaConfig,
+  protectedResourceMetadata,
+  resolveAuthMode,
+} from './auth.js';
 
 import {
   executeQueryTool,
@@ -58,8 +65,6 @@ const SERVER_VERSION: string = createRequire(import.meta.url)('../package.json')
 const MCP_PORT = parseInt(process.env.MCP_PORT || '3000', 10);
 
 const EXTERNAL_BASE_URL = process.env.EXTERNAL_BASE_URL || `http://localhost:${MCP_PORT}`;
-
-const useOAuth = process.argv.includes('--oauth');
 
 const OAUTH_TOKEN_EXPIRES_IN = parseInt(process.env.MCP_OAUTH_TOKEN_EXPIRES_IN || '604800', 10);
 
@@ -442,6 +447,15 @@ export function isOpaqueOrigin(origin: string | undefined): boolean {
 }
 
 export async function startServer(): Promise<void> {
+  const authMode = resolveAuthMode(process.argv, process.env);
+  const useOAuth = authMode === 'password';
+  const resourceMetadataUrl = `${EXTERNAL_BASE_URL}/.well-known/oauth-protected-resource`;
+  const okta = authMode === 'okta' ? loadOktaConfig(process.env) : null;
+  if (okta && !process.env.EXTERNAL_BASE_URL) {
+    console.warn(`EXTERNAL_BASE_URL is not set: clients will be sent to ${EXTERNAL_BASE_URL}`);
+  }
+  const oktaMiddleware = okta ? await createOktaMiddleware(okta, resourceMetadataUrl) : null;
+
   console.log('Testing QuestDB connection...');
   const connected = await testConnection();
 
@@ -553,11 +567,17 @@ export async function startServer(): Promise<void> {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-  const authMiddleware = useOAuth ? createAuthMiddleware() : null;
+  const authMiddleware = oktaMiddleware ?? (useOAuth ? createAuthMiddleware() : null);
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'healthy', server: SERVER_NAME, version: SERVER_VERSION });
   });
+
+  if (okta) {
+    app.get('/.well-known/oauth-protected-resource', (_req, res) => {
+      res.json(protectedResourceMetadata(EXTERNAL_BASE_URL, okta.issuer));
+    });
+  }
 
   if (useOAuth) {
     app.get('/.well-known/oauth-protected-resource', (_req, res) => {
@@ -1014,6 +1034,8 @@ export async function startServer(): Promise<void> {
     console.log(`  Health check: http://localhost:${MCP_PORT}/health`);
     if (useOAuth) {
       console.log(`  OAuth enabled: http://localhost:${MCP_PORT}/.well-known/oauth-protected-resource`);
+    } else if (okta) {
+      console.log(`  OAuth enabled: tokens from ${okta.issuer}`);
     } else {
       console.log(`  OAuth: disabled (use --oauth flag to enable)`);
     }
