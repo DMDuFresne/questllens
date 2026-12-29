@@ -229,6 +229,17 @@ QuestLLens is configured via environment variables. Create a `.env` file or pass
 | `DOMAIN_CONTEXT_FILE` | — | Path to a markdown file with business context |
 | `DOMAIN_CONTEXT` | — | Inline domain context string (alternative to file) |
 
+### Authentication
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `MCP_AUTH_MODE` | `none` | `password` runs the built-in OAuth server behind one shared password. `okta` accepts access tokens from your Okta tenant instead and serves no `/oauth/*` routes: use it for anything on the internet. The `--oauth` flag still means `password`, unless this variable names a mode. |
+| `OKTA_ISSUER` | — | Required for `okta`: a custom authorization server, e.g. `https://your-tenant.okta.com/oauth2/default` |
+| `OKTA_AUDIENCE` | — | Required for `okta`: that server's audience, e.g. `api://default` |
+| `OKTA_JWKS_URL_OVERRIDE` | `<issuer>/v1/keys` | Only for an internal mirror of the signing keys |
+
+`EXTERNAL_BASE_URL`, `MCP_ALLOWED_ORIGINS` and `TRUST_PROXY_HEADERS` below apply to both modes. Okta setup: [`docs/OKTA.md`](docs/OKTA.md).
+
 ### OAuth Options (when running with `--oauth`)
 
 | Variable | Default | Description |
@@ -270,6 +281,15 @@ docker run -p 3000:3000 \
   -e QUESTDB_URL="postgresql://readonly:password@host:8812/qdb" \
   -e MCP_AUTH_PASSWORD="your-secure-password" \
   questllens node dist/index.js --oauth
+
+# With Okta (see docs/OKTA.md)
+docker run -p 3000:3000 \
+  -e QUESTDB_URL="postgresql://readonly:password@host:8812/qdb" \
+  -e MCP_AUTH_MODE=okta \
+  -e OKTA_ISSUER="https://your-tenant.okta.com/oauth2/default" \
+  -e OKTA_AUDIENCE="api://default" \
+  -e EXTERNAL_BASE_URL="https://questllens.example.com" \
+  questllens
 
 # With custom domain context
 docker run -p 3000:3000 \
@@ -356,6 +376,10 @@ Per-query `statement_timeout` is re-applied on every connection checkout (QuestD
 ### Row Limits
 
 Results are capped at a configurable maximum (default: 1,000 rows) with a truncation warning.
+
+### Okta (when `MCP_AUTH_MODE=okta`)
+
+QuestLLens is a pure OAuth resource server: it issues nothing and stores no credential. Every `/mcp` request is checked for signature (RS256 only), issuer, audience, expiry, subject, and the `questllens.read` scope. The server does not start if it can't fetch the tenant's signing keys.
 
 ### OAuth (when `--oauth` is enabled)
 
@@ -617,6 +641,8 @@ WAL tables became the default in QuestDB 7.4. Tables created on older versions m
 QuestLLens caches schema metadata. Either wait for the next refresh cycle (default: 5 minutes) or call `refresh_schema` to update the MCP cache immediately.
 
 ### OAuth login fails
+
+With Okta, see the troubleshooting table in [`docs/OKTA.md`](docs/OKTA.md#troubleshooting). With `--oauth`:
 
 Check `MCP_AUTH_PASSWORD` is set and the rate limiter hasn't kicked in (5 attempts per 15 minutes by default). Check server logs for details.
 
